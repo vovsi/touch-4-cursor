@@ -9,7 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let disabledKey = "disabled"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -41,9 +41,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         TouchMonitor.shared.stopMonitoring()
     }
 
+    /// Four dots in a row, one per finger.
+    private static let dotsIcon: NSImage? = {
+        let count = 4
+        let diameter: CGFloat = 4
+        let gap: CGFloat = 2
+        let width = CGFloat(count) * diameter + CGFloat(count - 1) * gap
+        let image = NSImage(size: NSSize(width: width, height: diameter), flipped: false) { _ in
+            NSColor.black.setFill()
+            for i in 0..<count {
+                let x = CGFloat(i) * (diameter + gap)
+                NSBezierPath(ovalIn: NSRect(x: x, y: 0, width: diameter, height: diameter)).fill()
+            }
+            return true
+        }
+        image.accessibilityDescription = "Touch4Cursor"
+        return image
+    }()
+
     private func updateIcon() {
-        let symbol = AXIsProcessTrusted() ? "circle.grid.2x1.fill" : "exclamationmark.triangle"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Touch4Cursor")
+        let image = AXIsProcessTrusted()
+            ? Self.dotsIcon
+            : NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Touch4Cursor")
         image?.isTemplate = true
         statusItem.button?.image = image
         statusItem.button?.appearsDisabled = !controller.isEnabled
